@@ -1,0 +1,11 @@
+server:
+  port: ${SERVER_PORT:${PORT:8084}}
+
+spring:
+  application:
+    name: craterfall
+  jackson:
+    default-property-inclusion: non_null
+  web:
+    resources:
+      static-locations: classpath:/static/

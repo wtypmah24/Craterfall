@@ -1,0 +1,6 @@
+{
+  "name": "Craterfall",
+  "description": "Multiplayer and single-player 2D destructible-terrain artillery game with in-memory rooms, tactical ballistics, and AI opponents.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

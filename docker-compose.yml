@@ -1,0 +1,12 @@
+services:
+  worms-game:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: worms-game
+    ports:
+      - "8084:8084"
+    environment:
+      SERVER_PORT: 8084
+      SPRING_PROFILES_ACTIVE: docker
+    restart: unless-stopped
