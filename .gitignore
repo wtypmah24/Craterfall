@@ -1,8 +1,30 @@
-node_modules/
-build/
-dist/
-coverage/
-.DS_Store
-*.log
+# Node.js
+**/node_modules/
+**/node/
+**/dist/
+**/coverage/
+
+# Java / Maven
+**/target/
+*.class
+*.jar
+
+# Gradle
+**/build/
+.gradle/
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Environment
 .env*
 !.env.example
+
+# Logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db

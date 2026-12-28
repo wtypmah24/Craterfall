@@ -27,7 +27,8 @@ public class WebSocketConfig implements WebSocketConfigurer {
 
     @Override
     public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
-        registry.addHandler(gameWebSocketHandler, "/ws")
-                .setAllowedOriginPatterns(allowedOrigins.length > 0 ? allowedOrigins : new String[]{"*"});
+        String[] origins = allowedOrigins.length > 0 ? allowedOrigins : new String[]{"*"};
+        registry.addHandler(gameWebSocketHandler, "/ws", "/craterfall/ws")
+                .setAllowedOriginPatterns(origins);
     }
 }

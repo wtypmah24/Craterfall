@@ -3,6 +3,7 @@ package com.craterfall.engine;
 import com.craterfall.model.GameEnums.*;
 import com.craterfall.model.GameModels.UnitState;
 import com.craterfall.model.WeaponSpec;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
@@ -10,7 +11,33 @@ import java.util.concurrent.ThreadLocalRandom;
 public final class BotAiSolver {
     private BotAiSolver() {}
 
-    public record AIDecision(int moveDirection, int moveSteps, int angle, int power, WeaponId weapon) {}
+    public static final class AIDecision {
+        private final int moveDirection;
+        private final int moveSteps;
+        private final int angle;
+        private final int power;
+        private final WeaponId weapon;
+
+        public AIDecision(int moveDirection, int moveSteps, int angle, int power, WeaponId weapon) {
+            this.moveDirection = moveDirection;
+            this.moveSteps = moveSteps;
+            this.angle = angle;
+            this.power = power;
+            this.weapon = weapon;
+        }
+
+        public int getMoveDirection() { return moveDirection; }
+        public int getMoveSteps() { return moveSteps; }
+        public int getAngle() { return angle; }
+        public int getPower() { return power; }
+        public WeaponId getWeapon() { return weapon; }
+
+        public int moveDirection() { return moveDirection; }
+        public int moveSteps() { return moveSteps; }
+        public int angle() { return angle; }
+        public int power() { return power; }
+        public WeaponId weapon() { return weapon; }
+    }
 
     public static AIDecision computeAIShot(
             UnitState bot,
@@ -19,11 +46,13 @@ public final class BotAiSolver {
             double wind,
             AIDifficulty difficulty
     ) {
-        List<UnitState> enemies = units.stream()
-                .filter(u -> u.alive && !u.playerId.equals(bot.playerId))
-                .filter(u -> bot.team == TeamId.NONE || u.team != bot.team)
-                .sorted(Comparator.comparingDouble(u -> Math.hypot(u.x - bot.x, u.y - bot.y) + u.hp * 1.4))
-                .toList();
+        List<UnitState> enemies = new ArrayList<>();
+        for (UnitState u : units) {
+            if (u.alive && !u.playerId.equals(bot.playerId) && (bot.team == TeamId.NONE || u.team != bot.team)) {
+                enemies.add(u);
+            }
+        }
+        enemies.sort(Comparator.comparingDouble(u -> Math.hypot(u.x - bot.x, u.y - bot.y) + u.hp * 1.4));
 
         if (enemies.isEmpty()) {
             return new AIDecision(0, 0, 90, 50, WeaponId.SHELL);
@@ -34,13 +63,13 @@ public final class BotAiSolver {
 
         WeaponId weapon = WeaponId.SHELL;
         if (difficulty != AIDifficulty.EASY) {
-            if (bot.ammo.getOrDefault(WeaponId.MORTAR, 0) > 0 && rand.nextDouble() < 0.45) {
+            if (getAmmo(bot, WeaponId.MORTAR) > 0 && rand.nextDouble() < 0.45) {
                 weapon = WeaponId.MORTAR;
-            } else if (bot.ammo.getOrDefault(WeaponId.CLUSTER, 0) > 0
+            } else if (getAmmo(bot, WeaponId.CLUSTER) > 0
                     && Math.hypot(target.x - bot.x, target.y - bot.y) > 160
                     && rand.nextDouble() < 0.4) {
                 weapon = WeaponId.CLUSTER;
-            } else if (bot.ammo.getOrDefault(WeaponId.DRILL, 0) > 0 && rand.nextDouble() < 0.25) {
+            } else if (getAmmo(bot, WeaponId.DRILL) > 0 && rand.nextDouble() < 0.25) {
                 weapon = WeaponId.DRILL;
             }
         }
@@ -123,5 +152,11 @@ public final class BotAiSolver {
         int moveSteps = shouldMove ? 3 + rand.nextInt(6) : 0;
 
         return new AIDecision(moveDir, moveSteps, finalAngle, finalPower, weapon);
+    }
+
+    private static int getAmmo(UnitState unit, WeaponId weapon) {
+        if (unit.ammo == null) return 0;
+        Integer value = unit.ammo.get(weapon);
+        return value != null ? value : 0;
     }
 }

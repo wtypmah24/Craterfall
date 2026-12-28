@@ -10,14 +10,57 @@ import java.util.function.Supplier;
 public final class PhysicsEngine {
     private PhysicsEngine() {}
 
-    public record Velocity(double vx, double vy) {}
-    public record Point(double x, double y) {}
+    public static final class Velocity {
+        private final double vx;
+        private final double vy;
 
-    public record StepResult(
-            List<CraterEvent> craters,
-            List<ExplosionEvent> explosions,
-            int terrainDestroyedTotal
-    ) {}
+        public Velocity(double vx, double vy) {
+            this.vx = vx;
+            this.vy = vy;
+        }
+
+        public double getVx() { return vx; }
+        public double getVy() { return vy; }
+
+        public double vx() { return vx; }
+        public double vy() { return vy; }
+    }
+
+    public static final class Point {
+        private final double x;
+        private final double y;
+
+        public Point(double x, double y) {
+            this.x = x;
+            this.y = y;
+        }
+
+        public double getX() { return x; }
+        public double getY() { return y; }
+
+        public double x() { return x; }
+        public double y() { return y; }
+    }
+
+    public static final class StepResult {
+        private final List<CraterEvent> craters;
+        private final List<ExplosionEvent> explosions;
+        private final int terrainDestroyedTotal;
+
+        public StepResult(List<CraterEvent> craters, List<ExplosionEvent> explosions, int terrainDestroyedTotal) {
+            this.craters = craters;
+            this.explosions = explosions;
+            this.terrainDestroyedTotal = terrainDestroyedTotal;
+        }
+
+        public List<CraterEvent> getCraters() { return craters; }
+        public List<ExplosionEvent> getExplosions() { return explosions; }
+        public int getTerrainDestroyedTotal() { return terrainDestroyedTotal; }
+
+        public List<CraterEvent> craters() { return craters; }
+        public List<ExplosionEvent> explosions() { return explosions; }
+        public int terrainDestroyedTotal() { return terrainDestroyedTotal; }
+    }
 
     public static Velocity launchVelocity(int angleDeg, int power, WeaponId weapon) {
         double rad = Math.toRadians(angleDeg);

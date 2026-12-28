@@ -314,10 +314,44 @@ export const GameArena: React.FC<GameArenaProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isMyTurn, myUnit, localAngle, localPower, onMove, emitAim, onSelectWeapon, onFire]);
 
-  // Direct canvas click-to-aim
-  const handleCanvasPointer = (e: React.PointerEvent<HTMLCanvasElement>) => {
+  const isAimingCanvasRef = useRef<boolean>(false);
+  const moveHoldTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const stopHoldMove = useCallback(() => {
+    if (moveHoldTimerRef.current) {
+      clearInterval(moveHoldTimerRef.current);
+      moveHoldTimerRef.current = null;
+    }
+  }, []);
+
+  const startHoldMove = useCallback(
+    (direction: -1 | 1) => {
+      if (!isMyTurn || !myUnit || myUnit.fuel <= 0) return;
+      stopHoldMove();
+      onMove(direction);
+      moveHoldTimerRef.current = setInterval(() => {
+        onMove(direction);
+      }, 95);
+    },
+    [isMyTurn, myUnit, onMove, stopHoldMove]
+  );
+
+  useEffect(() => {
+    if (!isMyTurn) {
+      stopHoldMove();
+    }
+    return () => stopHoldMove();
+  }, [isMyTurn, stopHoldMove]);
+
+  useEffect(() => {
+    return () => {
+      if (aimThrottleRef.current) clearTimeout(aimThrottleRef.current);
+    };
+  }, []);
+
+  // Direct canvas click/touch-drag-to-aim
+  const updateAimFromPointer = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (!isMyTurn || !myUnit) return;
-    if (e.buttons !== 1 && e.type === 'pointermove') return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
@@ -333,6 +367,34 @@ export const GameArena: React.FC<GameArenaProps> = ({
     const dist = Math.hypot(dx, dy);
     const power = Math.max(15, Math.min(100, Math.round(dist * 0.65)));
     emitAim(deg, power);
+  };
+
+  const handleCanvasPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!isMyTurn || !myUnit) return;
+    isAimingCanvasRef.current = true;
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // ignore if unsupported
+    }
+    updateAimFromPointer(e);
+  };
+
+  const handleCanvasPointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!isMyTurn || !myUnit) return;
+    if (!isAimingCanvasRef.current && e.buttons !== 1) return;
+    updateAimFromPointer(e);
+  };
+
+  const handleCanvasPointerEnd = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    isAimingCanvasRef.current = false;
+    try {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+    } catch {
+      // ignore
+    }
   };
 
   // Main 60fps render loop
@@ -699,9 +761,11 @@ export const GameArena: React.FC<GameArenaProps> = ({
             ref={canvasRef}
             width={CANVAS_W}
             height={CANVAS_H}
-            onPointerDown={handleCanvasPointer}
-            onPointerMove={handleCanvasPointer}
-            className={`w-full h-full block ${isMyTurn ? 'cursor-crosshair' : 'cursor-default'}`}
+            onPointerDown={handleCanvasPointerDown}
+            onPointerMove={handleCanvasPointerMove}
+            onPointerUp={handleCanvasPointerEnd}
+            onPointerCancel={handleCanvasPointerEnd}
+            className={`w-full h-full block touch-none select-none ${isMyTurn ? 'cursor-crosshair' : 'cursor-default'}`}
           />
 
           {/* Victory / Match Summary Overlay */}
@@ -832,17 +896,43 @@ export const GameArena: React.FC<GameArenaProps> = ({
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
+                      aria-label="Move Left"
                       disabled={!isMyTurn || myUnit.fuel <= 0}
-                      onClick={() => onMove(-1)}
-                      className="flex-1 inline-flex items-center justify-center py-1.5 rounded-md bg-[#0B1120] border border-slate-700 hover:border-slate-500 disabled:opacity-40 text-slate-200 cursor-pointer disabled:cursor-not-allowed"
+                      onPointerDown={(e) => {
+                        e.preventDefault();
+                        startHoldMove(-1);
+                      }}
+                      onPointerUp={stopHoldMove}
+                      onPointerLeave={stopHoldMove}
+                      onPointerCancel={stopHoldMove}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          onMove(-1);
+                        }
+                      }}
+                      className="flex-1 inline-flex items-center justify-center min-h-[40px] py-2 rounded-md bg-[#0B1120] border border-slate-700 active:border-amber-500 hover:border-slate-500 disabled:opacity-40 text-slate-200 touch-none select-none cursor-pointer disabled:cursor-not-allowed"
                     >
                       <ArrowLeft className="w-4 h-4" />
                     </button>
                     <button
                       type="button"
+                      aria-label="Move Right"
                       disabled={!isMyTurn || myUnit.fuel <= 0}
-                      onClick={() => onMove(1)}
-                      className="flex-1 inline-flex items-center justify-center py-1.5 rounded-md bg-[#0B1120] border border-slate-700 hover:border-slate-500 disabled:opacity-40 text-slate-200 cursor-pointer disabled:cursor-not-allowed"
+                      onPointerDown={(e) => {
+                        e.preventDefault();
+                        startHoldMove(1);
+                      }}
+                      onPointerUp={stopHoldMove}
+                      onPointerLeave={stopHoldMove}
+                      onPointerCancel={stopHoldMove}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          onMove(1);
+                        }
+                      }}
+                      className="flex-1 inline-flex items-center justify-center min-h-[40px] py-2 rounded-md bg-[#0B1120] border border-slate-700 active:border-amber-500 hover:border-slate-500 disabled:opacity-40 text-slate-200 touch-none select-none cursor-pointer disabled:cursor-not-allowed"
                     >
                       <ArrowRight className="w-4 h-4" />
                     </button>

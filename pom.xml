@@ -13,6 +13,7 @@
     <description>Multi-module Maven build for Craterfall destructible-terrain artillery game</description>
 
     <modules>
+        <module>craterfall-engine</module>
         <module>frontend</module>
         <module>backend</module>
     </modules>

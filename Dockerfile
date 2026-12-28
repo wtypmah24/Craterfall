@@ -11,6 +11,7 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 COPY pom.xml ./
+COPY craterfall-engine ./craterfall-engine
 COPY frontend ./frontend
 COPY backend ./backend
 
